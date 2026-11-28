@@ -1,6 +1,6 @@
 server:
   address: 127.0.0.1
-  port: 8761
+  port: 28761
 spring:
   application:
     name: discovery-service

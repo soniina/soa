@@ -1,0 +1,142 @@
+x-java-service: &java-service
+  restart: unless-stopped
+  volumes:
+    - certs:/certs:ro
+
+services:
+  certs:
+    image: eclipse-temurin:21-jdk-alpine
+    volumes:
+      - certs:/certs
+      - ./docker/tls:/scripts:ro
+    command: ["sh", "/scripts/generate.sh"]
+
+  pg:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+
+  config-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/gradle21.Dockerfile
+      args: { MODULE: config-service }
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      EUREKA_URL: http://discovery-service:28761/eureka/
+    volumes:
+      - ./config-service/config:/app/config:ro
+
+  discovery-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/gradle21.Dockerfile
+      args: { MODULE: discovery-service }
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - "28761:28761"
+
+  human-being-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/gradle21.Dockerfile
+      args: { MODULE: human-being-service, TASK: bootWar }
+    depends_on:
+      pg: { condition: service_healthy }
+      certs: { condition: service_completed_successfully }
+      config-service: { condition: service_started }
+      discovery-service: { condition: service_started }
+    environment:
+      CONFIG_SERVER_URL: http://config-service:28888
+      EUREKA_URL: http://discovery-service:28761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: human-being-service
+      SPRING_DATASOURCE_PASSWORD: docker
+      SERVER_PORT: 28081
+      SERVER_SSL_KEY_STORE: file:/certs/server.p12
+      SERVER_SSL_KEY_STORE_TYPE: PKCS12
+      SERVER_SSL_KEY_STORE_PASSWORD: changeit
+      SERVER_SSL_KEY_ALIAS: server
+
+  api-gateway:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/api-gateway.Dockerfile
+    depends_on:
+      certs: { condition: service_completed_successfully }
+      config-service: { condition: service_started }
+      discovery-service: { condition: service_started }
+    environment:
+      CONFIG_SERVER_URL: http://config-service:28888
+      EUREKA_URL: http://discovery-service:28761/eureka/
+      SSL_KEY_STORE: file:/certs/gateway.p12
+      SSL_TRUST_STORE: file:/certs/truststore.p12
+    ports:
+      - "28082:28082"
+
+  heroes-service:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/maven21.Dockerfile
+      args: { MODULE: heroes-service }
+    depends_on:
+      pg: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://pg:5432/studs
+      DB_USER: s408391
+      DB_PASSWORD: docker
+      HUMAN_BEING_SERVICE_URL: http://mule-esb:29095/human-beings
+    ports:
+      - "29091:29091"
+
+  mule-esb:
+    build:
+      context: .
+      dockerfile: docker/mule.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "29095:29095"
+
+  heroes-rest-adapter:
+    <<: *java-service
+    build:
+      context: .
+      dockerfile: docker/maven21.Dockerfile
+      args: { MODULE: heroes-rest-adapter }
+    depends_on:
+      certs: { condition: service_completed_successfully }
+    environment:
+      HEROES_SOAP_URL: http://mule-esb:29095/ws/heroes
+      SSL_KEY_STORE: file:/certs/server.p12
+      SERVER_SSL_KEY_ALIAS: server
+    ports:
+      - "29085:29085"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    depends_on:
+      certs: { condition: service_completed_successfully }
+    restart: unless-stopped
+    volumes:
+      - certs:/certs:ro
+    ports:
+      - "28443:28443"
+
+volumes:
+  certs:
+  pgdata:

@@ -94,8 +94,8 @@ export default {
   components: { AlertNotification, TeamManager, ExtraOperations, HeroTable, HeroModal },
   data() {
     return {
-      humanBeingApiUrl: 'https://helios.cs.ifmo.ru:28082',
-      heroesApiUrl: 'https://helios.cs.ifmo.ru:29085',
+      humanBeingApiUrl: window.location.origin,
+      heroesApiUrl: window.location.origin,
 
       heroes: [],
       totalCount: 0,

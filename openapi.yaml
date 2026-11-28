@@ -19,16 +19,16 @@ info:
        Сервис выступает в роли оркестратора над API коллекции.
 
 servers:
-  - url: https://se.ifmo.ru/~s408391/
-    description: Helios
+  - url: https://localhost:28443
+    description: Локальный стенд Docker Compose
 
 tags:
   - name: Human beings
     description: Базовые операции с коллекцией объектов HumanBeing
   - name: Human beings (Extra)
-    description: Дополнительные поисковые операции первого сервиса
+    description: Поиск и подсчёт персонажей
   - name: Heroes Service
-    description: Операции второго веб-сервиса (/heroes)
+    description: REST-операции с командами
 
 paths:
   /human-beings:
@@ -518,9 +518,8 @@ paths:
         - Heroes Service
       summary: Удалить героя из команды
       description: |
-        Удаляет объект `HumanBeing` с идентификатором `hero-id` из состава команды
-        `team-id`. Сам объект `HumanBeing` из коллекции первого сервиса не удаляется —
-        удаляется только его принадлежность к команде.
+        Удаляет героя `hero-id` из состава команды `team-id`. Карточка героя
+        остаётся в коллекции `human-being-service`.
       operationId: removeHeroFromTeam
       parameters:
         - name: team-id

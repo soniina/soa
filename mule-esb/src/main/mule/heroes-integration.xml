@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:tls="http://www.mulesoft.org/schema/mule/tls"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd">
+
+    <configuration-properties file="config.properties"/>
+
+    <http:listener-config name="ESB_Listener">
+        <http:listener-connection host="0.0.0.0" port="${esb.port}"/>
+    </http:listener-config>
+
+    <http:request-config name="Heroes_SOAP_Service">
+        <http:request-connection host="${soap.host}" port="${soap.port}"/>
+    </http:request-config>
+
+    <http:request-config name="HumanBeing_Gateway">
+        <http:request-connection protocol="HTTPS" host="${gateway.host}" port="${gateway.port}">
+            <!-- Локальный Zuul использует самоподписанный сертификат. -->
+            <tls:context>
+                <tls:trust-store insecure="true"/>
+            </tls:context>
+        </http:request-connection>
+    </http:request-config>
+
+    <flow name="heroes-soap-proxy">
+        <http:listener config-ref="ESB_Listener" path="/ws/heroes">
+            <http:response statusCode="#[vars.httpStatus default 200]"/>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+            </http:error-response>
+        </http:listener>
+
+        <logger level="INFO"
+                message="#['[ESB] SOAP ' ++ attributes.method ++ ' ' ++ (attributes.headers.soapaction default '') ++ ' -> heroes-service']"/>
+
+        <http:request config-ref="Heroes_SOAP_Service" method="#[attributes.method]" path="${soap.path}">
+            <http:headers><![CDATA[#[{
+                'Content-Type': attributes.headers.'content-type' default 'text/xml; charset=UTF-8',
+                'SOAPAction': attributes.headers.soapaction default ''
+            }]]]></http:headers>
+            <http:query-params><![CDATA[#[attributes.queryParams]]]></http:query-params>
+            <http:response-validator>
+                <http:success-status-code-validator values="100..599"/>
+            </http:response-validator>
+        </http:request>
+
+        <set-variable variableName="httpStatus" value="#[attributes.statusCode]"/>
+
+        <error-handler>
+            <on-error-propagate>
+                <logger level="ERROR" message="#['[ESB] heroes-service недоступен: ' ++ error.description]"/>
+                <set-variable variableName="httpStatus" value="#[502]"/>
+                <set-payload value="#['Mule ESB: SOAP-сервис команд недоступен: ' ++ error.description]"/>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+
+    <flow name="human-beings-proxy">
+        <http:listener config-ref="ESB_Listener" path="/human-beings/*">
+            <http:response statusCode="#[vars.httpStatus default 200]"/>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+            </http:error-response>
+        </http:listener>
+
+        <logger level="INFO" message="#['[ESB] REST ' ++ attributes.method ++ ' ' ++ attributes.requestPath ++ ' -> api-gateway']"/>
+
+        <http:request config-ref="HumanBeing_Gateway" method="#[attributes.method]" path="#[attributes.requestPath]">
+            <http:headers><![CDATA[#[{
+                'Content-Type': attributes.headers.'content-type' default 'application/json',
+                'Accept': 'application/json'
+            }]]]></http:headers>
+            <http:query-params><![CDATA[#[attributes.queryParams]]]></http:query-params>
+            <http:response-validator>
+                <http:success-status-code-validator values="100..599"/>
+            </http:response-validator>
+        </http:request>
+
+        <set-variable variableName="httpStatus" value="#[attributes.statusCode]"/>
+
+        <error-handler>
+            <on-error-propagate>
+                <logger level="ERROR" message="#['[ESB] api-gateway недоступен: ' ++ error.description]"/>
+                <set-variable variableName="httpStatus" value="#[502]"/>
+                <set-payload value="#['Mule ESB: сервис персонажей недоступен: ' ++ error.description]"/>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+</mule>

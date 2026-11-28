@@ -1,6 +1,6 @@
 # Config Service
 
-Spring Cloud Config Server на http://localhost:8888.
+Spring Cloud Config Server на http://localhost:28888.
 Настройки Human Beings хранятся в `config/human-being-service.yaml`.
 
 Запуск из корня репозитория (Java 21):

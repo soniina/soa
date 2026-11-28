@@ -14,13 +14,6 @@ public class TeamRepository {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public boolean teamExists(Long teamId) {
-        return entityManager.createQuery(
-                        "SELECT COUNT(tm) FROM TeamMember tm WHERE tm.teamId = :teamId", Long.class)
-                .setParameter("teamId", teamId)
-                .getSingleResult() > 0;
-    }
-
     public List<TeamMember> getTeamMembers(Long teamId) {
         return entityManager.createQuery(
                         "SELECT tm FROM TeamMember tm WHERE tm.teamId = :teamId ORDER BY tm.heroId",

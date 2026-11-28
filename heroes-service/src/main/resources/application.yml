@@ -1,17 +1,18 @@
 server:
-  port: 9081
+  port: ${HEROES_SOAP_PORT:29091}
+
+cxf:
+  path: /ws
 
 spring:
   datasource:
-    # При запуске локально через SSH-туннель:
-    url: jdbc:postgresql://127.0.0.1:15432/studs?sslmode=require
-    # (При запуске на Helios поменяется на: jdbc:postgresql://pg:5432/studs?sslmode=require)
-    username: s408391
-    password: "${DB_PASSWORD}"
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:15432/studs?sslmode=require}
+    username: ${DB_USER:s408391}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    open-in-view: false
 
-service1:
-  url: https://localhost:28082/human-beings
+human-being-service:
+  url: ${HUMAN_BEING_SERVICE_URL:http://localhost:29095/human-beings}

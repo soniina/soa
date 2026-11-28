@@ -1,0 +1,7 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:h="http://soa.ifmo.ru/heroes">
+    <soapenv:Body>
+        <h:getTeamMembers>
+            <teamId>1</teamId>
+        </h:getTeamMembers>
+    </soapenv:Body>
+</soapenv:Envelope>

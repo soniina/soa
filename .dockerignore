@@ -1,0 +1,9 @@
+**/node_modules
+**/target
+**/build
+**/.gradle
+**/.kotlin
+**/.idea
+**/certs
+soa2
+tools

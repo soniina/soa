@@ -14,11 +14,11 @@ eureka:
     jersey:
       enabled: false
     service-url:
-      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+      defaultZone: ${EUREKA_URL:http://localhost:28761/eureka/}
     healthcheck:
       enabled: true
   instance:
-    hostname: ${EUREKA_INSTANCE_HOSTNAME:helios.cs.ifmo.ru}
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
     instance-id: ${eureka.instance.hostname}:${spring.application.name}:${eureka.instance.secure-port}
     non-secure-port-enabled: false
     secure-port-enabled: true

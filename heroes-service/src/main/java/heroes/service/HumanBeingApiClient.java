@@ -5,26 +5,24 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
 
 @Service
 public class HumanBeingApiClient {
-    @Value("${service1.url:https://localhost:28082/human-beings}")
-
-    //@Value("${service1.url:http://localhost:8765/human-beings}")
-    private String baseUrl;
-
+    private final String baseUrl;
     private final RestTemplate restTemplate;
 
-    public HumanBeingApiClient(RestTemplateBuilder builder) {
+    public HumanBeingApiClient(RestTemplateBuilder builder,
+                               @Value("${human-being-service.url}") String baseUrl) {
+        this.baseUrl = baseUrl;
         this.restTemplate = builder
-                .setConnectTimeout(Duration.ofSeconds(3))
-                .setReadTimeout(Duration.ofSeconds(5))
+                .setConnectTimeout(Duration.ofSeconds(5))
+                .setReadTimeout(Duration.ofSeconds(15))
                 .build();
     }
 
@@ -33,24 +31,17 @@ public class HumanBeingApiClient {
             return restTemplate.getForObject(baseUrl + "/" + id, HumanBeingDto.class);
         } catch (HttpClientErrorException.NotFound e) {
             return null;
-        } catch (Exception e) {
-            System.err.println("Ошибка обращения к Сервису 1 (через Gateway): " + e.getMessage());
-            return null;
+        } catch (RestClientException e) {
+            throw new HumanBeingServiceException(e.getMessage(), e);
         }
     }
 
     public HumanBeingDto updateHero(Long id, HumanBeingDto hero) {
         try {
-            ResponseEntity<HumanBeingDto> response = restTemplate.exchange(
-                    baseUrl + "/" + id,
-                    HttpMethod.PUT,
-                    new HttpEntity<>(hero),
-                    HumanBeingDto.class
-            );
-            return response.getBody();
-        } catch (Exception e) {
-            System.err.println("Ошибка при обновлении героя: " + e.getMessage());
-            return null;
+            return restTemplate.exchange(baseUrl + "/" + id, HttpMethod.PUT,
+                    new HttpEntity<>(hero), HumanBeingDto.class).getBody();
+        } catch (RestClientException e) {
+            throw new HumanBeingServiceException(e.getMessage(), e);
         }
     }
 }

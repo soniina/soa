@@ -1,0 +1,5 @@
+target/
+.mule/
+.settings/
+.project
+.classpath

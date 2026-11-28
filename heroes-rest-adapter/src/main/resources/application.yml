@@ -1,0 +1,12 @@
+server:
+  port: ${ADAPTER_PORT:29085}
+  ssl:
+    enabled: true
+    key-store: ${SSL_KEY_STORE:file:./certs/localhost.p12}
+    key-store-type: PKCS12
+    key-store-password: ${SSL_KEY_STORE_PASSWORD:changeit}
+    key-alias: localhost
+
+heroes:
+  soap:
+    url: ${HEROES_SOAP_URL:http://localhost:29095/ws/heroes}

@@ -3,5 +3,13 @@ import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
   plugins: [vue()],
-  base: './'
+  base: './',
+  server: {
+    proxy: {
+      '^/(human-beings|heroes)(/|\\?|$)': {
+        target: 'https://localhost:28443',
+        secure: false
+      }
+    }
+  }
 });

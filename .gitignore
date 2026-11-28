@@ -18,3 +18,5 @@ tools/
 *.jar
 *.war
 *.class
+docker/mule/*.tar.gz
+docker/mule/*.jar

@@ -49,7 +49,6 @@
         </div>
       </div>
 
-      <!-- Главная кнопка оркестрации -->
       <div class="d-grid">
         <button class="btn btn-danger btn-sm" @click="$emit('add-cars', teamId)" :disabled="!teamId || members.length === 0">
           <i class="bi bi-car-front me-1"></i>Пересадить команду #{{ teamId }} на Lada Kalina
@@ -66,11 +65,11 @@
     props: {
       heroesApiUrl: {
         type: String,
-        default: 'https://helios.cs.ifmo.ru:29085'
+        required: true
       },
       humanBeingApiUrl: {
         type: String,
-        default: 'https://helios.cs.ifmo.ru:28082'
+        required: true
       }
     },
     emits: ['add-cars', 'notify-success', 'notify-error'],
@@ -120,8 +119,6 @@
         if (!this.newHeroId || !this.teamId) return;
 
         const heroIdToAdd = this.newHeroId;
-        console.log(`Отправка запроса: добавление героя #${heroIdToAdd} в команду #${this.teamId}`);
-
         try {
           const res = await fetch(`${this.heroesApiUrl}/heroes/team/${this.teamId}/add/${heroIdToAdd}`, {
             method: 'POST',
@@ -131,7 +128,6 @@
           const data = await res.json().catch(() => ({}));
 
           if (!res.ok) {
-            console.error("Ошибка от сервера:", data);
             this.$emit('notify-error', data.message ? data : { message: `Ошибка при добавлении: статус ${res.status}` });
             return;
           }
@@ -139,9 +135,8 @@
           await this.loadMembers();
 
           this.$emit('notify-success', `Герой #${heroIdToAdd} успешно добавлен в команду #${this.teamId}`);
-          this.newHeroId = null; // Очищаем поле ввода только после успеха
-        } catch (e) {
-          console.error("Ошибка сети:", e);
+          this.newHeroId = null;
+        } catch {
           this.$emit('notify-error', { message: 'Не удалось связаться с сервисом команд' });
         }
       },
